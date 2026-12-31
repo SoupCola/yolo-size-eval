@@ -55,6 +55,13 @@ cd yolov5 && python size_eval.py --weights best.pt --data data/x.yaml --imgsz 96
 
 改分档：`--bins 0,0.625,1.25,2.5,7.5`（左闭右开，末档到 ∞）。模式 A 还可 `--tag <名>`、`--out <目录>`。
 
+批量（接 opt-system 时对全部 cache 串行跑，0.5 核约 1.5 分钟/个）：
+
+```bash
+cd /root/opt-system && export PYTHONPATH=/root/yolov5 OMP_NUM_THREADS=1
+for c in caches/*.json; do python tools/size_eval.py --cache "$c" --out reports; done > logs/size_eval_batch.log 2>&1 &
+```
+
 跑测试：
 
 ```bash

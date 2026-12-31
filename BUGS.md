@@ -44,3 +44,10 @@
   没有 `register`；首次服务器冒烟因此在 `val.parse_opt()` 之后崩掉。
 - 处理：`cb.register_action(hook, name="size_eval", callback=fn)`；本地单元测试不覆盖模式 B 的注册段
   （需要真跑 val.py），所以这个坑只能在服务器冒烟里暴露——模式 B 的改动必须在服务器再冒烟一次。
+
+## 8. 自检抓到一份陈旧报告：`reports/E4_1280_bgneg_metrics.json`
+
+- 20 个 cache 跑完，11 份与 eval_suite 报告逐位一致，只有 `E4_1280_bgneg` MISMATCH（cache 算 0.826/0.563，报告写 0.819/0.548）。
+- 查 meta：报告 11-02 08:34 生成，权重 `best.pt`；现用 cache 08:45 用 `best_ema.pt` 重生成——报告没跟着重算。`E4_nms035` 的 cache/报告都是新的，所以 OK。
+- 处理：size_eval 结果与当前 cache 一致，是对的；要修的是重跑一次 eval_suite 生成新报告（用户决定）。batch 时注意：批量脚本的
+  `echo` 写的是 stdout，日志文件名取决于 nohup 的重定向（本次是 `logs/size_eval_batch.stdout`，不是脚本注释里写的 `.log`）。

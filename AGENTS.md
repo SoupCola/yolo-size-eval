@@ -16,9 +16,24 @@ opt-system 流水线，也能作为单文件放进任意 yolov5 clone 使用。�
 
 - [x] `size_eval.py` 核心 + 模式 A（cache）+ 模式 B（val.py 回调）
 - [x] `tests/test_size_eval.py` 11/11（本地 yolov5 最新 master，torch 2.14 / numpy 1.26）
-- [ ] 服务器验证（AutoDL，无卡 0.5 核）：模式 A 全量 val 1957 跑 `E3_nms035`、`champion_val960`；
-      模式 B 20 张子集 CPU 冒烟（核对 all 行 == val.py 自表）；其余 18 个 cache 后台 nohup
+- [x] 服务器验证（2026-12-30，AutoDL 无卡 0.5 核，共 29 分钟）：单元测试 11/11（含与 yolov5 自带 `process_batch` 逐元素对照）；
+      模式 A 全量 val 1957 跑完 20 个 cache（`/root/opt-system/reports/*_size_metrics.{json,md}`，日志 `logs/size_eval_batch.stdout`）；
+      模式 B 20 张子集 CPU 冒烟 `runs/val/size_eval_smoke/`，`all` 行与 val.py 自表逐位一致
 - [ ] 推 GitHub（用户操作；仓库 = 本目录）
+- [ ] （可选）`reports/E4_1280_bgneg_metrics.json` 是 `best.pt` 时代的陈旧报告，与现用 `best_ema.pt` cache 不符，需重跑 eval_suite
+
+## 验证结果（val 1957 图 / 49446 GT，mAP50-95 分档）
+
+| 模型（cache） | img | NMS | all | <0.625% | 0.625–1.25% | 1.25–2.5% | 2.5–7.5% | ≥7.5% |
+|---|---|---|---|---|---|---|---|---|
+| champion v5s-p2（champion_val960） | 960 | 0.7 | 0.534 | 0.107 | 0.363 | 0.528 | 0.693 | 0.788 |
+| E3 1280 long（E3_nms035） | 1280 | 0.35 | **0.582** | 0.131 | 0.415 | 0.584 | 0.729 | 0.805 |
+| E4 bgneg ema（E4_nms035） | 1280 | 0.35 | 0.581 | 0.137 | 0.416 | 0.583 | 0.727 | 0.808 |
+| v8s-p2-nop5（cache_v8s_1280_n035） | 1280 | 0.35 | 0.567 | 0.139 | 0.440 | 0.565 | 0.711 | 0.692 |
+| v8n-p2-nop5 onnx（cache_v8nop5_960_full_n035） | 960 | 0.35 | 0.518 | 0.097 | 0.355 | 0.506 | 0.674 | 0.777 |
+
+档内 GT 数：2354 / 11200 / 18537 / 15277 / 2078。最小档 mAP50-95 只有整体水平的 1/5–1/4，是所有模型的共同短板；
+960 输入的模型在最小档明显弱于 1280（0.10 vs 0.13）。自检：11 份与 eval_suite 报告逐位一致，`E4_1280_bgneg` MISMATCH 为历史报告陈旧（见 BUGS #8）。
 
 ## 技术栈（锁定）
 
