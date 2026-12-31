@@ -36,6 +36,8 @@ size-eval/
 
 前提：在 yolov5/ 目录内运行（或 `PYTHONPATH=/path/to/yolov5`），能 `import utils.metrics`。
 
+获取：`git clone git@github.com:SoupCola/yolo-size-eval.git`（或 `https://github.com/SoupCola/yolo-size-eval.git`）。
+
 **模式 A —— 接 opt-system 流水线，产物与 eval_suite 报告并排：**
 
 ```bash
