@@ -387,12 +387,14 @@ def run_val(ours, rest):
         state["val_all"] = {"P": float(p.mean()), "R": float(r.mean()), "mAP50": float(ap50.mean()), "mAP50-95": float(ap.mean())}
 
     cb = Callbacks()
-    cb.register("on_val_image_end", on_image_end)
-    cb.register("on_val_batch_end", on_batch_end)
-    cb.register("on_val_end", on_val_end)
+    for hook, fn in (("on_val_image_end", on_image_end), ("on_val_batch_end", on_batch_end), ("on_val_end", on_val_end)):
+        cb.register_action(hook, name="size_eval", callback=fn)  # 新旧 master 的 Callbacks 都只有 register_action
     orig_run = val_mod.run
 
     def run_with_size_eval(**kw):
+        # 与 val.run() 开头同一公式、mkdir=False：必须在 orig_run 之前算，否则目录已存在会被 increment 成 exp2
+        save_dir = increment_path(Path(kw.get("project") or "runs/val") / kw.get("name", "exp"),
+                                  exist_ok=kw.get("exist_ok", False) or kw.get("task", "val") == "test", mkdir=False)
         res = orig_run(**kw, callbacks=cb)
         ev.names = {int(k): v for k, v in (state.get("names") or {}).items()}
         result = ev.result()
@@ -411,7 +413,6 @@ def run_val(ours, rest):
         }
         result["meta"]["check_all_vs_val"] = check_against(result["buckets"][-1], state.get("val_all"))
         report(result, "size_eval · 相对尺寸分档（COCO 口径）· val.py 回调模式")
-        save_dir = increment_path(Path(kw["project"]) / kw["name"], exist_ok=kw.get("exist_ok") or kw.get("task") == "test")
         jp, mp = save(result, save_dir, "size_metrics")
         print(f"  saved: {jp}\n          {mp}")
         return res

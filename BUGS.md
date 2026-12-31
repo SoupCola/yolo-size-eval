@@ -37,3 +37,10 @@
 - 召回到达 1 之后再出现 FP，AP = 0.995 而不是 1.0（末尾拼接点的影响）；max-F1 点的 P 也受平滑窗口影响（0.749 而非 1.0）。
 - 处理：测试期望值一律用同一个 `ap_per_class` 对「预期保留子集」算出，不手算；语义断言用结构量
   （`instances / images / n_pred_kept`）和区间（如 `0.09 < mAP50-95 < 0.11` 钉住 TP 是哪个预测）。
+
+## 7. `Callbacks` 的注册方法叫 `register_action`，不是 `register`
+
+- 新旧 master 的 `utils/callbacks.py` 都只有 `register_action(hook, name="", callback=None)`（`assert callable(callback)`），
+  没有 `register`；首次服务器冒烟因此在 `val.parse_opt()` 之后崩掉。
+- 处理：`cb.register_action(hook, name="size_eval", callback=fn)`；本地单元测试不覆盖模式 B 的注册段
+  （需要真跑 val.py），所以这个坑只能在服务器冒烟里暴露——模式 B 的改动必须在服务器再冒烟一次。
